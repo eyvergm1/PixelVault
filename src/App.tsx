@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import EmbedView from './components/EmbedView';
-import ExtractView from './components/ExtractView';
-import TextView from './components/TextView';
-import AudioView from './components/AudioView';
-import AnalyzeView from './components/AnalyzeView';
+import { Toaster } from 'sonner';
+
+const EmbedView = React.lazy(() => import('./components/EmbedView'));
+const ExtractView = React.lazy(() => import('./components/ExtractView'));
+const TextView = React.lazy(() => import('./components/TextView'));
+const AudioView = React.lazy(() => import('./components/AudioView'));
+const AnalyzeView = React.lazy(() => import('./components/AnalyzeView'));
 
 type View = 'embed' | 'extract' | 'text' | 'audio' | 'analyze';
 
@@ -21,6 +23,7 @@ export default function App() {
 
   return (
     <div className="app-layout">
+      <Toaster position="top-center" richColors />
       {/* Header */}
       <header className="app-header">
         <motion.div
@@ -74,11 +77,13 @@ export default function App() {
       {/* Content */}
       <main style={{ flex: 1 }}>
         <AnimatePresence mode="wait">
-          {activeView === 'embed' && <EmbedView key="embed" />}
-          {activeView === 'text' && <TextView key="text" />}
-          {activeView === 'audio' && <AudioView key="audio" />}
-          {activeView === 'extract' && <ExtractView key="extract" />}
-          {activeView === 'analyze' && <AnalyzeView key="analyze" />}
+          <Suspense fallback={<div style={{ textAlign: 'center', padding: '2rem' }}>Loading view...</div>}>
+            {activeView === 'embed' && <EmbedView key="embed" />}
+            {activeView === 'text' && <TextView key="text" />}
+            {activeView === 'audio' && <AudioView key="audio" />}
+            {activeView === 'extract' && <ExtractView key="extract" />}
+            {activeView === 'analyze' && <AnalyzeView key="analyze" />}
+          </Suspense>
         </AnimatePresence>
       </main>
 

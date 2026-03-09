@@ -1,7 +1,9 @@
 import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+import { useStore } from '../store/useStore';
 import DropZone from './DropZone';
-import LogPanel, { type LogEntry } from './LogPanel';
+import LogPanel from './LogPanel';
 import {
   embedText, getCarrierInfo, formatSize,
   type CarrierInfo, type StegoMethod,
@@ -16,11 +18,15 @@ export default function TextView() {
   const [method, setMethod] = useState<StegoMethod>('auto');
   const [bits, setBits] = useState(2);
   const [busy, setBusy] = useState(false);
-  const [log, setLog] = useState<LogEntry[]>([]);
 
-  const addLog = useCallback((msg: string, tag: 'info' | 'ok' | 'warn' | 'err') => {
-    setLog(prev => [...prev, { msg, tag }]);
-  }, []);
+  const { globalLogs, addLog, clearLogs } = useStore();
+
+  const handleLog = useCallback((msg: string, tag: 'info' | 'ok' | 'warn' | 'err') => {
+    addLog(msg, tag);
+    if (tag === 'err') toast.error(msg);
+    else if (tag === 'warn') toast.warning(msg);
+    else if (tag === 'ok') toast.success(msg);
+  }, [addLog]);
 
   const handleCarrier = useCallback(async (files: File[]) => {
     const file = files[0];
@@ -35,21 +41,21 @@ export default function TextView() {
 
   const handleEmbed = useCallback(async () => {
     if (busy) return;
-    if (!message.trim()) { addLog('Write a message to hide', 'warn'); return; }
-    if (!carrier) { addLog('Select a carrier file', 'warn'); return; }
-    if (password.length < 4) { addLog('Password must be at least 4 characters', 'warn'); return; }
-    setBusy(true); setLog([]);
+    if (!message.trim()) { handleLog('Write a message to hide', 'warn'); return; }
+    if (!carrier) { handleLog('Select a carrier file', 'warn'); return; }
+    if (password.length < 4) { handleLog('Password must be at least 4 characters', 'warn'); return; }
+    setBusy(true); clearLogs();
     try {
-      const result = await embedText(carrier, message, password, method, bits, addLog);
+      const result = await embedText(carrier, message, password, method, bits, handleLog);
       const url = URL.createObjectURL(result.blob);
       const a = document.createElement('a');
       a.href = url; a.download = result.filename; a.click();
       URL.revokeObjectURL(url);
-      addLog(`Downloading: ${result.filename}`, 'ok');
+      handleLog(`Downloading: ${result.filename}`, 'ok');
     } catch (err) {
-      addLog(err instanceof Error ? err.message : 'Unknown error', 'err');
+      handleLog(err instanceof Error ? err.message : 'Unknown error', 'err');
     } finally { setBusy(false); }
-  }, [busy, message, carrier, password, method, bits, addLog]);
+  }, [busy, message, carrier, password, method, bits, handleLog, clearLogs]);
 
   return (
     <motion.div
@@ -134,10 +140,10 @@ export default function TextView() {
         {busy ? <><span className="animate-spin">⏳</span> Processing...</> : 'Hide Message'}
       </button>
 
-      {log.length > 0 && (
+      {globalLogs.length > 0 && (
         <div className="card">
           <span className="card-title" style={{ display: 'block', marginBottom: 12 }}>Log</span>
-          <LogPanel entries={log} />
+          <LogPanel entries={globalLogs} />
         </div>
       )}
     </motion.div>

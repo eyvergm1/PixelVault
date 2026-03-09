@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import DropZone from './DropZone';
 import {
   getCarrierInfo, getLsbCapacity, getLsbCapacityRgba, formatSize,
@@ -55,7 +56,11 @@ export default function AnalyzeView() {
         setPreview(null);
       }
       setResults(result);
-    } catch { setResults(null); }
+      toast.success('Analysis complete');
+    } catch {
+      setResults(null);
+      toast.error('Failed to analyze file');
+    }
     finally { setAnalyzing(false); }
   }, [bits]);
 
@@ -73,8 +78,13 @@ export default function AnalyzeView() {
     const f2 = files[0];
     if (!f2 || !file) return;
     setDiffFile(f2);
-    const blob = await generateDiffMap(file, f2);
-    setDiffUrl(URL.createObjectURL(blob));
+    try {
+      const blob = await generateDiffMap(file, f2);
+      setDiffUrl(URL.createObjectURL(blob));
+      toast.success('Difference map generated');
+    } catch {
+      toast.error('Failed to generate difference map');
+    }
   }, [file]);
 
   const verdictColor = (v: string) =>

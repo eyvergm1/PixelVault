@@ -1,7 +1,9 @@
 import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+import { useStore } from '../store/useStore';
 import DropZone, { FileList } from './DropZone';
-import LogPanel, { type LogEntry } from './LogPanel';
+import LogPanel from './LogPanel';
 import {
   embedAudio, extractAudio, getAudioCapacity, parseWavHeader,
 } from '../engine/audioEngine';
@@ -19,18 +21,22 @@ export default function AudioView() {
   const [payloadType, setPayloadType] = useState<'files' | 'text'>('text');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [log, setLog] = useState<LogEntry[]>([]);
   const [extractedText, setExtractedText] = useState<string | null>(null);
 
-  const addLog = useCallback((msg: string, tag: 'info' | 'ok' | 'warn' | 'err') => {
-    setLog(prev => [...prev, { msg, tag }]);
-  }, []);
+  const { globalLogs, addLog, clearLogs } = useStore();
+
+  const handleLog = useCallback((msg: string, tag: 'info' | 'ok' | 'warn' | 'err') => {
+    addLog(msg, tag);
+    if (tag === 'err') toast.error(msg);
+    else if (tag === 'warn') toast.warning(msg);
+    else if (tag === 'ok') toast.success(msg);
+  }, [addLog]);
 
   const handleCarrier = useCallback(async (files: File[]) => {
     const file = files[0];
     if (!file) return;
     const ext = file.name.split('.').pop()?.toLowerCase();
-    if (ext !== 'wav') { addLog('Only WAV files are supported as audio carriers', 'warn'); return; }
+    if (ext !== 'wav') { handleLog('Only WAV files are supported as audio carriers', 'warn'); return; }
     setCarrier(file);
     try {
       const buffer = await file.arrayBuffer();
@@ -38,18 +44,18 @@ export default function AudioView() {
       const capacity = getAudioCapacity(info.dataSize, info.bitsPerSample);
       setWavInfo({ sampleRate: info.sampleRate, channels: info.channels, bitsPerSample: info.bitsPerSample, capacity });
     } catch (err) {
-      addLog(err instanceof Error ? err.message : 'Failed to parse WAV', 'err');
+      handleLog(err instanceof Error ? err.message : 'Failed to parse WAV', 'err');
       setWavInfo(null);
     }
-  }, [addLog]);
+  }, [handleLog]);
 
   const handleEmbed = useCallback(async () => {
     if (busy || !carrier) return;
-    setBusy(true); setLog([]);
+    setBusy(true); clearLogs();
     try {
       let payload: Uint8Array;
       if (payloadType === 'text') {
-        if (!textMsg.trim()) { addLog('Write a message', 'warn'); setBusy(false); return; }
+        if (!textMsg.trim()) { handleLog('Write a message', 'warn'); setBusy(false); return; }
         const enc = new TextEncoder();
         const data = enc.encode(textMsg);
         const marked = new Uint8Array(data.length + 1);
@@ -57,42 +63,42 @@ export default function AudioView() {
         marked.set(data, 1);
         payload = password ? await encrypt(marked, password) : marked;
       } else {
-        if (filesToHide.length === 0) { addLog('Add files to hide', 'warn'); setBusy(false); return; }
+        if (filesToHide.length === 0) { handleLog('Add files to hide', 'warn'); setBusy(false); return; }
         // Simple: use first file's raw bytes for now
         const raw = new Uint8Array(await filesToHide[0].arrayBuffer());
         payload = password ? await encrypt(raw, password) : raw;
       }
 
-      const result = await embedAudio(carrier, payload, '', addLog);
+      const result = await embedAudio(carrier, payload, '', handleLog);
       const url = URL.createObjectURL(result.blob);
       const a = document.createElement('a');
       a.href = url; a.download = result.filename; a.click();
       URL.revokeObjectURL(url);
-      addLog(`Downloading: ${result.filename}`, 'ok');
+      handleLog(`Downloading: ${result.filename}`, 'ok');
     } catch (err) {
-      addLog(err instanceof Error ? err.message : 'Unknown error', 'err');
+      handleLog(err instanceof Error ? err.message : 'Unknown error', 'err');
     } finally { setBusy(false); }
-  }, [busy, carrier, payloadType, textMsg, filesToHide, password, addLog]);
+  }, [busy, carrier, payloadType, textMsg, filesToHide, password, handleLog, clearLogs]);
 
   const handleExtract = useCallback(async () => {
     if (busy || !carrier) return;
-    setBusy(true); setLog([]); setExtractedText(null);
+    setBusy(true); clearLogs(); setExtractedText(null);
     try {
-      const result = await extractAudio(carrier, password, addLog);
+      const result = await extractAudio(carrier, password, handleLog);
       if (result.isText && result.text) {
         setExtractedText(result.text);
       } else {
-        addLog(`Extracted ${formatSize(result.data.length)} of raw data`, 'ok');
-        const blob = new Blob([result.data]);
+        handleLog(`Extracted ${formatSize(result.data.length)} of raw data`, 'ok');
+        const blob = new Blob([result.data.buffer as ArrayBuffer]);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = 'extracted_data.bin'; a.click();
         URL.revokeObjectURL(url);
       }
     } catch (err) {
-      addLog(err instanceof Error ? err.message : 'Unknown error', 'err');
+      handleLog(err instanceof Error ? err.message : 'Unknown error', 'err');
     } finally { setBusy(false); }
-  }, [busy, carrier, password, addLog]);
+  }, [busy, carrier, password, handleLog, clearLogs]);
 
   return (
     <motion.div
@@ -201,10 +207,10 @@ export default function AudioView() {
         </>
       )}
 
-      {log.length > 0 && (
+      {globalLogs.length > 0 && (
         <div className="card">
           <span className="card-title" style={{ display: 'block', marginBottom: 12 }}>Log</span>
-          <LogPanel entries={log} />
+          <LogPanel entries={globalLogs} />
         </div>
       )}
     </motion.div>

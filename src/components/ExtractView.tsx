@@ -1,7 +1,9 @@
 import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+import { useStore } from '../store/useStore';
 import DropZone from './DropZone';
-import LogPanel, { type LogEntry } from './LogPanel';
+import LogPanel from './LogPanel';
 import { extract, formatSize, type ExtractedFile, type StegoMethod } from '../engine/stegoEngine';
 
 export default function ExtractView() {
@@ -10,38 +12,42 @@ export default function ExtractView() {
   const [method, setMethod] = useState<StegoMethod>('auto');
   const [bits, setBits] = useState(2);
   const [busy, setBusy] = useState(false);
-  const [log, setLog] = useState<LogEntry[]>([]);
   const [extractedFiles, setExtractedFiles] = useState<ExtractedFile[]>([]);
   const [textMessage, setTextMessage] = useState<string | null>(null);
 
-  const addLog = useCallback((msg: string, tag: 'info' | 'ok' | 'warn' | 'err') => {
-    setLog(prev => [...prev, { msg, tag }]);
-  }, []);
+  const { globalLogs, addLog, clearLogs } = useStore();
+
+  const handleLog = useCallback((msg: string, tag: 'info' | 'ok' | 'warn' | 'err') => {
+    addLog(msg, tag);
+    if (tag === 'err') toast.error(msg);
+    else if (tag === 'warn') toast.warning(msg);
+    else if (tag === 'ok') toast.success(msg);
+  }, [addLog]);
 
   const handleStego = useCallback((files: File[]) => {
     if (files[0]) {
       setStegoFile(files[0]);
       setExtractedFiles([]);
       setTextMessage(null);
-      setLog([]);
+      clearLogs();
     }
   }, []);
 
   const handleExtract = useCallback(async () => {
     if (busy || !stegoFile) return;
     if (method !== 'concat' && password.length > 0 && password.length < 4) {
-      addLog('Password must be at least 4 characters', 'warn'); return;
+      handleLog('Password must be at least 4 characters', 'warn'); return;
     }
-    setBusy(true); setLog([]); setExtractedFiles([]); setTextMessage(null);
+    setBusy(true); clearLogs(); setExtractedFiles([]); setTextMessage(null);
     try {
-      const result = await extract(stegoFile, password, method, bits, addLog);
+      const result = await extract(stegoFile, password, method, bits, handleLog);
       if (result.textMessage) setTextMessage(result.textMessage);
       else setExtractedFiles(result.files);
-      addLog(`Detected method: ${result.method}`, 'ok');
+      handleLog(`Detected method: ${result.method}`, 'ok');
     } catch (err) {
-      addLog(err instanceof Error ? err.message : 'Unknown error', 'err');
+      handleLog(err instanceof Error ? err.message : 'Unknown error', 'err');
     } finally { setBusy(false); }
-  }, [busy, stegoFile, password, method, bits, addLog]);
+  }, [busy, stegoFile, password, method, bits, handleLog, clearLogs]);
 
   const downloadFile = (file: ExtractedFile) => {
     const blob = new Blob([file.data.buffer as ArrayBuffer]);
@@ -159,10 +165,10 @@ export default function ExtractView() {
         </div>
       )}
 
-      {log.length > 0 && (
+      {globalLogs.length > 0 && (
         <div className="card">
           <span className="card-title" style={{ display: 'block', marginBottom: 12 }}>Log</span>
-          <LogPanel entries={log} />
+          <LogPanel entries={globalLogs} />
         </div>
       )}
     </motion.div>
