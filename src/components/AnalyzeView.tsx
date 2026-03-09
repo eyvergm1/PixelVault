@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import DropZone from './DropZone';
+import ImageCompareSlider from './ImageCompareSlider';
 import {
   getCarrierInfo, getLsbCapacity, getLsbCapacityRgba, formatSize,
   computeHistogram, generateLsbMap, hasEofMarker, chiSquaredTest, generateDiffMap,
@@ -171,16 +172,10 @@ export default function AnalyzeView() {
 
           {results.isImage && (
             <div className="grid-2 animate-in">
-              {preview && (
-                <div className="card">
-                  <span className="card-title" style={{ display: 'block', marginBottom: 12 }}>Original Image</span>
-                  <img src={preview} alt="Original" className="img-preview" style={{ width: '100%' }} />
-                </div>
-              )}
-              {lsbMapUrl && (
-                <div className="card">
+              {preview && lsbMapUrl ? (
+                <div className="card" style={{ gridColumn: '1 / -1' }}>
                   <div className="card-header">
-                    <span className="card-title">LSB Map</span>
+                    <span className="card-title">LSB Analysis (Interactive)</span>
                     <select className="select" value={bits} onChange={e => regenerateLsbMap(Number(e.target.value))} style={{ width: 'auto' }}>
                       <option value={1}>1 bit</option>
                       <option value={2}>2 bits</option>
@@ -188,11 +183,37 @@ export default function AnalyzeView() {
                       <option value={4}>4 bits</option>
                     </select>
                   </div>
-                  <img src={lsbMapUrl} alt="LSB Map" className="img-preview" style={{ width: '100%' }} />
-                  <div className="field-hint" style={{ marginTop: 8 }}>
-                    Amplified visualization of least significant bits. Uniform patterns may indicate hidden data.
+                  <ImageCompareSlider original={preview} modified={lsbMapUrl} modifiedLabel="LSB Map" />
+                  <div className="field-hint" style={{ marginTop: 12 }}>
+                    Drag the slider to compare original image with the LSB visualization. Uniform patterns in the LSB map may indicate hidden data.
                   </div>
                 </div>
+              ) : (
+                <>
+                  {preview && (
+                    <div className="card">
+                      <span className="card-title" style={{ display: 'block', marginBottom: 12 }}>Original Image</span>
+                      <img src={preview} alt="Original" className="img-preview" style={{ width: '100%' }} />
+                    </div>
+                  )}
+                  {lsbMapUrl && (
+                    <div className="card">
+                      <div className="card-header">
+                        <span className="card-title">LSB Map</span>
+                        <select className="select" value={bits} onChange={e => regenerateLsbMap(Number(e.target.value))} style={{ width: 'auto' }}>
+                          <option value={1}>1 bit</option>
+                          <option value={2}>2 bits</option>
+                          <option value={3}>3 bits</option>
+                          <option value={4}>4 bits</option>
+                        </select>
+                      </div>
+                      <img src={lsbMapUrl} alt="LSB Map" className="img-preview" style={{ width: '100%' }} />
+                      <div className="field-hint" style={{ marginTop: 8 }}>
+                        Amplified visualization of least significant bits. Uniform patterns may indicate hidden data.
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -212,7 +233,11 @@ export default function AnalyzeView() {
               {diffUrl && (
                 <div style={{ marginTop: 16 }}>
                   <span className="card-title" style={{ display: 'block', marginBottom: 8 }}>Difference Map (x50)</span>
-                  <img src={diffUrl} alt="Diff" className="img-preview" style={{ width: '100%' }} />
+                  {preview ? (
+                    <ImageCompareSlider original={preview} modified={diffUrl} modifiedLabel="Difference" />
+                  ) : (
+                    <img src={diffUrl} alt="Diff" className="img-preview" style={{ width: '100%' }} />
+                  )}
                   <div className="field-hint" style={{ marginTop: 8 }}>
                     Bright pixels = differences. Black = identical. Compare original vs stego.
                   </div>

@@ -510,3 +510,133 @@ textarea.input { resize: vertical; min-height: 120px; font-family: var(--font-mo
   letter-spacing: 0.06em;
 }
 .app-footer .divider { opacity: 0.3; margin: 0 16px; }
+
+/* ─── Method Selector ─────────────────────────── */
+.method-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.method-card {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  cursor: pointer;
+  display: flex;
+  gap: 12px;
+  position: relative;
+  overflow: hidden;
+  transition: all var(--transition);
+}
+.method-card:hover {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: var(--border-hover);
+}
+.method-card.active {
+  background: rgba(139, 92, 246, 0.08); /* --accent-subtle */
+  border-color: var(--accent);
+}
+.method-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.method-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.method-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.method-desc {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+.method-indicator {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; width: 4px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+/* ─── Image Compare Slider ────────────────────── */
+.compare-container {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  user-select: none;
+  cursor: ew-resize;
+  background: #000;
+}
+.compare-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+  object-fit: contain;
+}
+.compare-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.compare-overlay img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.compare-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  z-index: 10;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.compare-handle-button {
+  width: 28px;
+  height: 28px;
+  background: var(--bg-card);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  font-size: 12px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.5);
+}
+.compare-label {
+  position: absolute;
+  top: 12px;
+  padding: 4px 10px;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  color: white;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.compare-label.left { left: 12px; }
+.compare-label.right { right: 12px; }

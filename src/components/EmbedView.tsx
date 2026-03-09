@@ -8,6 +8,7 @@ import {
   embed, getCarrierInfo, getLsbCapacity, getLsbCapacityRgba, formatSize,
   type CarrierInfo, type StegoMethod,
 } from '../engine/stegoEngine';
+import MethodSelector from './MethodSelector';
 
 export default function EmbedView() {
   const [filesToHide, setFilesToHide] = useState<File[]>([]);
@@ -146,15 +147,9 @@ export default function EmbedView() {
       <div className="card">
         <span className="card-title" style={{ display: 'block', marginBottom: 16 }}>Options</span>
         <div className="options-row">
-          <div className="field">
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
             <label className="field-label">Method</label>
-            <select className="select" value={method} onChange={e => setMethod(e.target.value as StegoMethod)}>
-              <option value="auto">Auto</option>
-              <option value="lsb">LSB (RGB)</option>
-              <option value="lsb-rgba">LSB-RGBA (+33%)</option>
-              <option value="eof">EOF (Universal)</option>
-              <option value="concat">Concat (Fast, no encryption)</option>
-            </select>
+            <MethodSelector value={method} onChange={setMethod} />
           </div>
           <div className="field">
             <label className="field-label">Password {method === 'concat' ? '(N/A)' : '(optional)'}</label>

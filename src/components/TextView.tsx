@@ -8,6 +8,7 @@ import {
   embedText, getCarrierInfo, formatSize,
   type CarrierInfo, type StegoMethod,
 } from '../engine/stegoEngine';
+import MethodSelector from './MethodSelector';
 
 export default function TextView() {
   const [carrier, setCarrier] = useState<File | null>(null);
@@ -106,14 +107,9 @@ export default function TextView() {
       <div className="card">
         <span className="card-title" style={{ display: 'block', marginBottom: 16 }}>Options</span>
         <div className="options-row">
-          <div className="field">
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
             <label className="field-label">Method</label>
-            <select className="select" value={method} onChange={e => setMethod(e.target.value as StegoMethod)}>
-              <option value="auto">Auto</option>
-              <option value="lsb">LSB (RGB)</option>
-              <option value="lsb-rgba">LSB-RGBA (+33%)</option>
-              <option value="eof">EOF (Universal)</option>
-            </select>
+            <MethodSelector value={method} onChange={setMethod} allowedMethods={['auto', 'lsb', 'lsb-rgba', 'eof']} />
           </div>
           <div className="field">
             <label className="field-label">Password</label>

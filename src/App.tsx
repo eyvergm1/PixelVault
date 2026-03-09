@@ -1,4 +1,4 @@
-import React, { useState, Suspense } from 'react';
+import React, { useState, Suspense, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Toaster } from 'sonner';
 
@@ -20,6 +20,22 @@ const NAV_ITEMS: { id: View; icon: string; label: string }[] = [
 
 export default function App() {
   const [activeView, setActiveView] = useState<View>('embed');
+
+  // Panic Mode: Double Esc reloads the app to wipe memory
+  useEffect(() => {
+    let lastEsc = 0;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        const now = Date.now();
+        if (now - lastEsc < 500) {
+          window.location.reload();
+        }
+        lastEsc = now;
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   return (
     <div className="app-layout">
